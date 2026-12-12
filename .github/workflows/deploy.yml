@@ -1,0 +1,62 @@
+name: Deploy Lakbay Caraga
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Nuxt website
+        run: npx nuxt generate
+        env:
+          NUXT_APP_BASE_URL: /LAKBAY-CARAGA-TOURIST-SPOT-BOOKING-AND-TRAVEL-PLANNING-SYSTEM/
+          NUXT_PUBLIC_API_BASE: https://lakbay-caraga-api.onrender.com/api
+
+      - name: Prepare GitHub Pages
+        run: |
+          touch .output/public/.nojekyll
+          cp .output/public/index.html .output/public/404.html
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .output/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
